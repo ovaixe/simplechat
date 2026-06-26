@@ -1,0 +1,30 @@
+# Run the whole stack with: docker compose up --build
+# Then open http://localhost:8080
+#
+# The frontend (nginx) is the only published service; it proxies /api and /ws
+# to the backend over the internal Docker network. Browser -> nginx -> backend
+# keeps everything same-origin, so no CORS wiring is needed.
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      # 4 slashes = absolute path: the SQLite file lives on the named volume so
+      # message history survives container restarts.
+      DATABASE_URL: sqlite:////data/chat.db
+    volumes:
+      - chat-data:/data
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  chat-data:
